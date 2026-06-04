@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAU/USD Institutional Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+:root {
+  --bg0: #09090b;
+  --bg1: #111113;
+  --bg2: #18181b;
+  --bg3: #222226;
+  --bg4: #2a2a30;
+  --border: rgba(255,255,255,0.07);
+  --border-bright: rgba(255,255,255,0.13);
+  --gold: #D4A017;
+  --gold-light: #F0C040;
+  --gold-dim: rgba(212,160,23,0.15);
+  --gold-glow: rgba(212,160,23,0.08);
+  --green: #22C55E;
+  --green-dim: rgba(34,197,94,0.12);
+  --red: #EF4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --amber: #F59E0B;
+  --amber-dim: rgba(245,158,11,0.12);
+  --blue: #3B82F6;
+  --blue-dim: rgba(59,130,246,0.12);
+  --text0: #fafafa;
+  --text1: #a1a1aa;
+  --text2: #71717a;
+  --text3: #52525b;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+  --radius: 6px;
+  --radius-lg: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg0);
+  color: var(--text0);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg1); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+
+/* HEADER */
+.app-header {
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  position: sticky; top: 0; z-index: 100;
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, #D4A017, #A07010);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-weight: 600; font-size: 13px; color: #000;
+  letter-spacing: -0.5px;
+}
+.logo-text { font-size: 14px; font-weight: 600; color: var(--text0); letter-spacing: -0.3px; }
+.logo-sub { font-size: 10px; color: var(--text2); font-family: var(--mono); margin-top: 1px; }
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+.live-badge {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-family: var(--mono); color: var(--text2);
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 4px;
+  padding: 4px 8px;
+}
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.live-dot.loading { background: var(--amber); animation: blink 1s infinite; }
+.live-dot.error { background: var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.analyze-btn {
+  font-family: var(--sans); font-size: 12px; font-weight: 600;
+  padding: 7px 16px; border-radius: var(--radius);
+  border: 1px solid var(--gold); background: var(--gold-glow);
+  color: var(--gold-light); cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.analyze-btn:hover { background: var(--gold-dim); }
+.analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.analyze-btn i { font-size: 14px; }
+
+/* TICKER BAR */
+.ticker-bar {
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+  background-color: var(--border);
+}
+.ticker-item {
+  background: var(--bg1);
+  padding: 8px 12px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.tick-label { font-size: 9px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; }
+.tick-price { font-size: 13px; font-family: var(--mono); font-weight: 500; color: var(--text0); }
+.tick-change { font-size: 10px; font-family: var(--mono); }
+.up { color: var(--green); } .dn { color: var(--red); } .flat { color: var(--text2); }
+
+/* MAIN LAYOUT */
+.main {
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+/* PANELS */
+.panel {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.panel.span2 { grid-column: span 2; }
+.panel.span3 { grid-column: span 3; }
+
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.panel-title {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--text2);
+  display: flex; align-items: center; gap: 6px;
+}
+.panel-title i { font-size: 13px; color: var(--gold); }
+.panel-badge {
+  font-size: 9px; font-family: var(--mono); padding: 2px 7px;
+  border-radius: 3px; font-weight: 500;
+}
+.badge-gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(212,160,23,0.25); }
+.badge-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+.badge-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+.badge-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,130,246,0.25); }
+
+.panel-body { padding: 14px; }
+
+/* PROBABILITY PANEL */
+.prob-main {
+  display: flex; align-items: center; gap: 24px;
+  padding: 14px;
+}
+.prob-gauge {
+  position: relative; width: 120px; height: 120px; flex-shrink: 0;
+}
+.prob-gauge svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+.gauge-bg { fill: none; stroke: var(--bg3); stroke-width: 8; }
+.gauge-fill-bull { fill: none; stroke: var(--green); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 1.2s ease; }
+.gauge-fill-bear { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 1.2s ease; }
+.prob-center {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  text-align: center;
+}
+.prob-pct { font-size: 26px; font-family: var(--mono); font-weight: 600; line-height: 1; }
+.prob-label { font-size: 9px; font-family: var(--mono); color: var(--text2); margin-top: 2px; }
+
+.prob-details { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.prob-signal {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+  line-height: 1;
+}
+.prob-desc { font-size: 12px; color: var(--text1); line-height: 1.55; }
+.prob-conf {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-family: var(--mono); color: var(--text2);
+}
+.conf-bar { flex: 1; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+/* SCORE TABLE */
+.score-table { width: 100%; border-collapse: collapse; }
+.score-table tr { border-bottom: 1px solid var(--border); }
+.score-table tr:last-child { border-bottom: none; }
+.score-table td { padding: 7px 14px; font-size: 12px; }
+.score-table td:first-child { color: var(--text1); }
+.score-table td:last-child { text-align: right; font-family: var(--mono); font-weight: 500; }
+.score-bar-cell { width: 80px; }
+.mini-bar { height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.mini-fill { height: 100%; border-radius: 2px; }
+
+/* BEST TRADE PANEL */
+.trade-body { padding: 14px; }
+.trade-direction {
+  font-size: 32px; font-weight: 700; letter-spacing: -1px;
+  line-height: 1; margin-bottom: 4px;
+}
+.trade-pair { font-size: 13px; font-family: var(--mono); color: var(--text1); margin-bottom: 14px; }
+
+.trade-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.level-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 10px;
+}
+.level-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); font-family: var(--mono); margin-bottom: 3px; }
+.level-val { font-size: 16px; font-family: var(--mono); font-weight: 500; }
+
+.tp-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+.tp-box {
+  background: var(--green-dim); border: 1px solid rgba(34,197,94,0.15);
+  border-radius: var(--radius); padding: 7px 10px; text-align: center;
+}
+.tp-box .level-label { color: var(--green); opacity: 0.7; }
+.tp-box .level-val { font-size: 14px; color: var(--green); }
+
+.trade-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.stat-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 7px 10px; text-align: center;
+}
+.stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); font-family: var(--mono); margin-bottom: 3px; }
+.stat-val { font-size: 14px; font-family: var(--mono); font-weight: 500; color: var(--gold); }
+
+/* TECHNICALS */
+.tech-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+.tech-item {
+  background: var(--bg1); padding: 8px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.tech-name { font-size: 11px; color: var(--text2); }
+.tech-val { font-size: 12px; font-family: var(--mono); font-weight: 500; }
+
+/* NEWS PANEL */
+.news-item {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.news-item:last-child { border-bottom: none; }
+.news-tag {
+  font-size: 9px; font-family: var(--mono); font-weight: 600;
+  padding: 2px 7px; border-radius: 3px; white-space: nowrap; flex-shrink: 0;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.tag-bull { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+.tag-bear { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+.tag-neu { background: var(--bg3); color: var(--text2); border: 1px solid var(--border-bright); }
+.news-text { font-size: 12px; color: var(--text1); line-height: 1.5; flex: 1; }
+.news-conf { font-size: 10px; font-family: var(--mono); color: var(--text3); flex-shrink: 0; white-space: nowrap; }
+
+/* MULTI-TIMEFRAME */
+.tf-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; padding: 14px; }
+.tf-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 12px;
+}
+.tf-label { font-size: 9px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+.tf-signal { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.tf-prob { font-size: 11px; font-family: var(--mono); color: var(--text2); }
+.tf-bar { height: 2px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.tf-fill { height: 100%; border-radius: 2px; }
+
+/* RISK CALC */
+.risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+.risk-item {
+  background: var(--bg1); padding: 10px 14px;
+}
+.risk-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); font-family: var(--mono); margin-bottom: 4px; }
+.risk-val { font-size: 15px; font-family: var(--mono); font-weight: 500; }
+
+.risk-inputs {
+  padding: 12px 14px;
+  display: flex; gap: 10px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+}
+.risk-input-group { display: flex; flex-direction: column; gap: 4px; }
+.risk-input-group label { font-size: 10px; color: var(--text2); font-family: var(--mono); }
+.risk-input-group select, .risk-input-group input {
+  font-family: var(--mono); font-size: 12px;
+  background: var(--bg2); border: 1px solid var(--border-bright);
+  color: var(--text0); border-radius: var(--radius); padding: 5px 8px;
+  width: 110px;
+}
+
+/* CHECKLIST */
+.checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.check-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border-bottom: 1px solid var(--border);
+  font-size: 11px; color: var(--text1);
+}
+.check-item:nth-child(odd) { border-right: 1px solid var(--border); }
+.check-icon { font-size: 14px; flex-shrink: 0; }
+.chk-pass { color: var(--green); } .chk-fail { color: var(--red); } .chk-warn { color: var(--amber); }
+
+/* FUNDAMENTAL TABLE */
+.fund-table { width: 100%; border-collapse: collapse; }
+.fund-table tr { border-bottom: 1px solid var(--border); }
+.fund-table tr:last-child { border-bottom: none; }
+.fund-table td { padding: 8px 14px; font-size: 12px; }
+.fund-table td:first-child { color: var(--text2); width: 40%; }
+.fund-table td:nth-child(2) { font-family: var(--mono); font-weight: 500; }
+.fund-table td:last-child { text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 600; }
+
+/* SMC PANEL */
+.smc-items { padding: 4px 0; }
+.smc-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 14px; border-bottom: 1px solid var(--border);
+}
+.smc-item:last-child { border-bottom: none; }
+.smc-name { font-size: 11px; color: var(--text1); }
+.smc-val { font-size: 12px; font-family: var(--mono); font-weight: 500; }
+.smc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+/* SENTIMENT METER */
+.sentiment-bar-wrap { padding: 14px; }
+.sent-track {
+  height: 10px; background: var(--bg3); border-radius: 5px;
+  overflow: hidden; position: relative; margin-bottom: 10px;
+}
+.sent-fill-bull { position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px 0 0 5px; background: var(--green); transition: width 1s ease; }
+.sent-fill-bear { position: absolute; right: 0; top: 0; height: 100%; border-radius: 0 5px 5px 0; background: var(--red); transition: width 1s ease; }
+.sent-labels { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); }
+
+/* LOADING OVERLAY */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(9,9,11,0.85);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1000; gap: 16px;
+  backdrop-filter: blur(4px);
+}
+.loading-overlay.hidden { display: none; }
+.spinner-ring {
+  width: 48px; height: 48px;
+  border: 3px solid var(--bg3); border-top-color: var(--gold);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-family: var(--mono); font-size: 13px; color: var(--text1); }
+.loading-step { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+
+/* PLACEHOLDERS */
+.data-placeholder {
+  padding: 20px 14px; text-align: center;
+  color: var(--text3); font-size: 12px; font-family: var(--mono);
+}
+.data-placeholder i { font-size: 24px; display: block; margin-bottom: 6px; opacity: 0.3; }
+
+/* PSYCH WARNING */
+.psych-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px; }
+.psych-item {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 9px 11px;
+}
+.psych-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); font-family: var(--mono); margin-bottom: 4px; }
+.psych-val { font-size: 13px; font-weight: 600; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border-bright);
+  border-radius: var(--radius); padding: 10px 14px;
+  font-size: 12px; font-family: var(--mono); color: var(--text1);
+  z-index: 200; transition: opacity 0.3s;
+}
+.toast.hidden { opacity: 0; pointer-events: none; }
+
+.section-divider {
+  grid-column: span 3; height: 1px; background: var(--border); margin: 2px 0;
+  display: flex; align-items: center; padding: 0 4px;
+}
+.divider-label {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--text3); font-family: var(--mono); padding: 0 6px;
+  background: var(--bg0); white-space: nowrap;
+}
+
+.signal-strong-buy { color: #22C55E; }
+.signal-buy { color: #86EFAC; }
+.signal-neutral { color: var(--text1); }
+.signal-sell { color: #FCA5A5; }
+.signal-strong-sell { color: var(--red); }
+.signal-wait { color: var(--amber); }
+
+.update-time { font-size: 9px; font-family: var(--mono); color: var(--text3); }
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div style="text-align:center">
+    <div class="logo-icon" style="width:48px;height:48px;font-size:18px;margin:0 auto 16px;border-radius:12px">Au</div>
+  </div>
+  <div class="spinner-ring"></div>
+  <div class="loading-text" id="loadingText">Initializing dashboard...</div>
+  <div class="loading-step" id="loadingStep">Connecting to market data sources</div>
+</div>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<!-- Header -->
+<header class="app-header">
+  <div class="logo">
+    <div class="logo-icon">Au</div>
+    <div>
+      <div class="logo-text">XAU/USD Institutional Dashboard</div>
+      <div class="logo-sub">10-Layer AI Analysis Engine</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="update-time" id="updateTime">—</div>
+    <div class="live-badge">
+      <div class="live-dot loading" id="liveDot"></div>
+      <span id="liveStatus">Loading</span>
+    </div>
+    <button class="analyze-btn" id="analyzeBtn" onclick="runFullAnalysis()" disabled>
+      <i class="ti ti-refresh"></i> Refresh Analysis
+    </button>
+  </div>
+</header>
+
+<!-- Ticker bar -->
+<div class="ticker-bar" id="tickerBar">
+  <div class="ticker-item"><div class="tick-label">XAU/USD</div><div class="tick-price flat" id="t-gold">—</div><div class="tick-change flat" id="tc-gold">—</div></div>
+  <div class="ticker-item"><div class="tick-label">DXY</div><div class="tick-price flat" id="t-dxy">—</div><div class="tick-change flat" id="tc-dxy">—</div></div>
+  <div class="ticker-item"><div class="tick-label">Silver</div><div class="tick-price flat" id="t-silver">—</div><div class="tick-change flat" id="tc-silver">—</div></div>
+  <div class="ticker-item"><div class="tick-label">WTI Oil</div><div class="tick-price flat" id="t-oil">—</div><div class="tick-change flat" id="tc-oil">—</div></div>
+  <div class="ticker-item"><div class="tick-label">S&P 500</div><div class="tick-price flat" id="t-spx">—</div><div class="tick-change flat" id="tc-spx">—</div></div>
+  <div class="ticker-item"><div class="tick-label">Nasdaq</div><div class="tick-price flat" id="t-ndx">—</div><div class="tick-change flat" id="tc-ndx">—</div></div>
+  <div class="ticker-item"><div class="tick-label">VIX</div><div class="tick-price flat" id="t-vix">—</div><div class="tick-change flat" id="tc-vix">—</div></div>
+  <div class="ticker-item"><div class="tick-label">US10Y</div><div class="tick-price flat" id="t-10y">—</div><div class="tick-change flat" id="tc-10y">—</div></div>
+  <div class="ticker-item"><div class="tick-label">US2Y</div><div class="tick-price flat" id="t-2y">—</div><div class="tick-change flat" id="tc-2y">—</div></div>
+</div>
+
+<!-- Main content -->
+<div class="main" id="mainGrid">
+
+  <!-- ROW 1: Probability + Best Trade + Risk settings -->
+
+  <!-- PROBABILITY ENGINE -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-percentage"></i> Probability Engine</span>
+      <span class="panel-badge badge-gold" id="biasLabel">LOADING</span>
+    </div>
+    <div class="prob-main" id="probPanel">
+      <div class="data-placeholder" style="width:100%">
+        <i class="ti ti-loader"></i>
+        Awaiting analysis...
+      </div>
+    </div>
+    <div style="padding:0 14px 14px">
+      <div class="prob-conf" id="confBar">
+        <span id="confLabel" style="min-width:70px;font-size:10px">Confidence</span>
+        <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:0;background:var(--text3)"></div></div>
+        <span id="confPct">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BEST TRADE -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-target-arrow"></i> Best Trade Signal</span>
+      <span class="panel-badge badge-gold" id="tradeTypeLabel">—</span>
+    </div>
+    <div class="trade-body" id="tradePanel">
+      <div class="data-placeholder">
+        <i class="ti ti-chart-candle"></i>
+        Run analysis to generate signal
+      </div>
+    </div>
+  </div>
+
+  <!-- RISK CALCULATOR -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-calculator"></i> Risk Manager</span>
+      <span class="panel-badge badge-gold">Layer 8</span>
+    </div>
+    <div class="risk-inputs">
+      <div class="risk-input-group">
+        <label>Account ($)</label>
+        <select id="accountSize">
+          <option value="1000">$1,000</option>
+          <option value="5000">$5,000</option>
+          <option value="10000" selected>$10,000</option>
+          <option value="25000">$25,000</option>
+          <option value="50000">$50,000</option>
+          <option value="100000">$100,000</option>
+        </select>
+      </div>
+      <div class="risk-input-group">
+        <label>Risk %</label>
+        <select id="riskPct">
+          <option value="0.5">0.5%</option>
+          <option value="1" selected>1%</option>
+          <option value="1.5">1.5%</option>
+          <option value="2">2%</option>
+        </select>
+      </div>
+    </div>
+    <div class="risk-grid" id="riskGrid">
+      <div class="risk-item"><div class="risk-label">Max Loss</div><div class="risk-val flat" id="r-maxloss">—</div></div>
+      <div class="risk-item"><div class="risk-label">Lot Size</div><div class="risk-val flat" id="r-lot">—</div></div>
+      <div class="risk-item"><div class="risk-label">Entry</div><div class="risk-val flat" id="r-entry">—</div></div>
+      <div class="risk-item"><div class="risk-label">Stop Loss</div><div class="risk-val dn" id="r-sl">—</div></div>
+      <div class="risk-item"><div class="risk-label">TP1</div><div class="risk-val up" id="r-tp1">—</div></div>
+      <div class="risk-item"><div class="risk-label">Expected RR</div><div class="risk-val flat" id="r-rr">—</div></div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="section-divider"><div class="divider-label">Technical Analysis — Layer 2</div></div>
+
+  <!-- TECHNICALS -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-chart-line"></i> Moving Averages & Trend</span>
+      <span class="panel-badge" id="trendBadge">—</span>
+    </div>
+    <div class="tech-grid" id="techMaGrid">
+      <div class="tech-item"><span class="tech-name">EMA 20</span><span class="tech-val flat" id="tech-ema20">—</span></div>
+      <div class="tech-item"><span class="tech-name">Price vs EMA20</span><span class="tech-val flat" id="tech-vsema20">—</span></div>
+      <div class="tech-item"><span class="tech-name">EMA 50</span><span class="tech-val flat" id="tech-ema50">—</span></div>
+      <div class="tech-item"><span class="tech-name">Price vs EMA50</span><span class="tech-val flat" id="tech-vsema50">—</span></div>
+      <div class="tech-item"><span class="tech-name">EMA 200</span><span class="tech-val flat" id="tech-ema200">—</span></div>
+      <div class="tech-item"><span class="tech-name">Price vs EMA200</span><span class="tech-val flat" id="tech-vsema200">—</span></div>
+      <div class="tech-item"><span class="tech-name">Trend Strength</span><span class="tech-val flat" id="tech-trendstr">—</span></div>
+      <div class="tech-item"><span class="tech-name">Overall Trend</span><span class="tech-val flat" id="tech-trend">—</span></div>
+    </div>
+  </div>
+
+  <!-- MOMENTUM & VOLATILITY -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-activity"></i> Momentum & Volatility</span>
+    </div>
+    <div class="tech-grid">
+      <div class="tech-item"><span class="tech-name">RSI (14)</span><span class="tech-val flat" id="tech-rsi">—</span></div>
+      <div class="tech-item"><span class="tech-name">RSI Status</span><span class="tech-val flat" id="tech-rsistat">—</span></div>
+      <div class="tech-item"><span class="tech-name">MACD Line</span><span class="tech-val flat" id="tech-macd">—</span></div>
+      <div class="tech-item"><span class="tech-name">MACD Signal</span><span class="tech-val flat" id="tech-macdsig">—</span></div>
+      <div class="tech-item"><span class="tech-name">Stochastic %K</span><span class="tech-val flat" id="tech-stoch">—</span></div>
+      <div class="tech-item"><span class="tech-name">ATR (14d)</span><span class="tech-val flat" id="tech-atr">—</span></div>
+      <div class="tech-item"><span class="tech-name">Bollinger Upper</span><span class="tech-val flat" id="tech-bbu">—</span></div>
+      <div class="tech-item"><span class="tech-name">Bollinger Lower</span><span class="tech-val flat" id="tech-bbl">—</span></div>
+    </div>
+  </div>
+
+  <!-- SMC / STRUCTURE -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-building-bank"></i> Smart Money Concepts</span>
+      <span class="panel-badge badge-gold">SMC</span>
+    </div>
+    <div class="smc-items" id="smcPanel">
+      <div class="data-placeholder"><i class="ti ti-loader"></i>Awaiting data</div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="section-divider"><div class="divider-label">Fundamental Intelligence — Layer 3</div></div>
+
+  <!-- FUNDAMENTALS -->
+  <div class="panel span2">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-world"></i> Macro Fundamentals Scorecard</span>
+      <span class="panel-badge badge-gold" id="fundScore">Score: —</span>
+    </div>
+    <table class="fund-table" id="fundTable">
+      <tbody>
+        <tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text3);font-family:var(--mono)">Awaiting analysis...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ECONOMIC CALENDAR -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-calendar-event"></i> Economic Calendar</span>
+      <span class="panel-badge badge-red" id="newsRiskBadge">Risk: —</span>
+    </div>
+    <div id="calPanel">
+      <div class="data-placeholder"><i class="ti ti-calendar"></i>Loading calendar...</div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="section-divider"><div class="divider-label">News & Sentiment — Layers 4 & 5</div></div>
+
+  <!-- NEWS INTELLIGENCE -->
+  <div class="panel span2">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-news"></i> News Intelligence</span>
+      <span class="panel-badge badge-gold">Layer 4 · AI-Analyzed</span>
+    </div>
+    <div id="newsPanel">
+      <div class="data-placeholder"><i class="ti ti-rss"></i>Fetching news headlines...</div>
+    </div>
+  </div>
+
+  <!-- SENTIMENT -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-mood-smile"></i> Market Sentiment</span>
+      <span class="panel-badge badge-blue">Layer 5 · 5–10% Weight</span>
+    </div>
+    <div class="sentiment-bar-wrap">
+      <div class="sent-track">
+        <div class="sent-fill-bull" id="sentBull" style="width:50%"></div>
+        <div class="sent-fill-bear" id="sentBear" style="width:50%"></div>
+      </div>
+      <div class="sent-labels">
+        <span class="up" id="sentBullPct">— Bullish</span>
+        <span class="dn" id="sentBearPct">Bearish —</span>
+      </div>
+    </div>
+    <div id="sentPanel">
+      <div class="data-placeholder" style="padding-top:0"><i class="ti ti-social"></i>Analyzing sentiment...</div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="section-divider"><div class="divider-label">Multi-Timeframe Signals — Layer 9</div></div>
+
+  <!-- TIMEFRAME SIGNALS -->
+  <div class="panel span3">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-timeline"></i> Trade Type Signals</span>
+      <span class="panel-badge badge-gold">Scalping · Intraday · Swing · Position</span>
+    </div>
+    <div class="tf-grid" id="tfPanel">
+      <div class="tf-card"><div class="tf-label">Scalping (1M–5M)</div><div class="tf-signal flat">—</div><div class="tf-prob">Loading...</div><div class="tf-bar"><div class="tf-fill" style="width:0;background:var(--text3)"></div></div></div>
+      <div class="tf-card"><div class="tf-label">Intraday (15M–1H)</div><div class="tf-signal flat">—</div><div class="tf-prob">Loading...</div><div class="tf-bar"><div class="tf-fill" style="width:0;background:var(--text3)"></div></div></div>
+      <div class="tf-card"><div class="tf-label">Swing (4H–Daily)</div><div class="tf-signal flat">—</div><div class="tf-prob">Loading...</div><div class="tf-bar"><div class="tf-fill" style="width:0;background:var(--text3)"></div></div></div>
+      <div class="tf-card"><div class="tf-label">Position (Weekly)</div><div class="tf-signal flat">—</div><div class="tf-prob">Loading...</div><div class="tf-bar"><div class="tf-fill" style="width:0;background:var(--text3)"></div></div></div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div class="panel span2">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-checklist"></i> Professional Pre-Trade Checklist</span>
+      <span class="panel-badge badge-gold" id="checkScore">0/13</span>
+    </div>
+    <div class="checklist-grid" id="checklistPanel">
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Higher TF trend identified</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Key level reached</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Supply/demand identified</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Liquidity mapped</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Economic calendar checked</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>DXY analyzed</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Treasury yields checked</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>News risk assessed</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Entry confirmation received</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Risk-reward ≥ 1:2</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Stop loss defined</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Position sized correctly</div>
+      <div class="check-item"><i class="ti ti-circle chk-warn check-icon"></i>Emotional state controlled</div>
+    </div>
+  </div>
+
+  <!-- PSYCHOLOGY -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ti ti-brain"></i> Psychology Check</span>
+      <span class="panel-badge badge-gold">Layer 20</span>
+    </div>
+    <div class="psych-grid" id="psychPanel">
+      <div class="psych-item"><div class="psych-label">FOMO Risk</div><div class="psych-val flat" id="psy-fomo">—</div></div>
+      <div class="psych-item"><div class="psych-label">Revenge Trade</div><div class="psych-val flat" id="psy-revenge">—</div></div>
+      <div class="psych-item"><div class="psych-label">Overtrading</div><div class="psych-val flat" id="psy-over">—</div></div>
+      <div class="psych-item"><div class="psych-label">Follow Plan</div><div class="psych-val flat" id="psy-plan">—</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const F = (n, d=2) => {
+  if (n == null || isNaN(n)) return '—';
+  return Number(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+};
+const FC = (n, d=2, prefix='') => {
+  if (n == null || isNaN(n)) return '—';
+  const s = n >= 0 ? '+' : '';
+  return prefix + s + F(n, d);
+};
+
+function setTick(id, val, change, prefix='') {
+  const el = document.getElementById('t-' + id);
+  const cel = document.getElementById('tc-' + id);
+  if (!el || !cel) return;
+  el.textContent = prefix + F(val, id === 'dxy' || id === '10y' || id === '2y' || id === 'vix' ? 3 : 2);
+  const cls = change > 0 ? 'up' : change < 0 ? 'dn' : 'flat';
+  el.className = 'tick-price ' + cls;
+  cel.textContent = FC(change) + '%';
+  cel.className = 'tick-change ' + cls;
+}
+
+function colorClass(val) {
+  if (!val) return 'flat';
+  const v = val.toString().toLowerCase();
+  if (v.includes('bull') || v.includes('above') || v.includes('oversold') || v.includes('weak') && v.includes('dollar') || v.includes('dovish') || v.includes('positive') || v.includes('strong bull') || v.includes('supportive') || v.includes('buy')) return 'up';
+  if (v.includes('bear') || v.includes('below') || v.includes('overbought') || v.includes('hawkish') || v.includes('negative') || v.includes('strong bear') || v.includes('headwind') || v.includes('sell')) return 'dn';
+  return 'flat';
+}
+
+function sigClass(sig) {
+  if (!sig) return 'flat';
+  const s = sig.toLowerCase();
+  if (s.includes('strong buy')) return 'up';
+  if (s.includes('buy')) return 'up';
+  if (s.includes('strong sell')) return 'dn';
+  if (s.includes('sell')) return 'dn';
+  if (s.includes('wait')) return 'flat';
+  return 'flat';
+}
+
+function renderTicker(p) {
+  if (!p) return;
+  setTick('gold', p.gold, p.gold_chg, '$');
+  setTick('dxy', p.dxy, p.dxy_chg, '');
+  setTick('silver', p.silver, p.silver_chg, '$');
+  setTick('oil', p.oil, p.oil_chg, '$');
+  setTick('spx', p.spx, p.spx_chg, '');
+  setTick('ndx', p.ndx, p.ndx_chg, '');
+  setTick('vix', p.vix, p.vix_chg, '');
+  setTick('10y', p.yield_10y, p.yield_10y_chg, '');
+  setTick('2y', p.yield_2y, p.yield_2y_chg, '');
+}
+
+function renderProbability(a) {
+  const bull = Math.min(100, Math.max(0, a.bull_probability || 50));
+  const bear = Math.min(100, Math.max(0, a.bear_probability || 50));
+  const conf = Math.min(100, Math.max(0, a.confidence || 50));
+  const sig = a.signal || 'neutral';
+  const sigUpper = sig.toUpperCase();
+  const isBull = bull >= bear;
+  const pct = isBull ? bull : bear;
+  const color = isBull ? 'var(--green)' : sig === 'neutral' || sig === 'wait' ? 'var(--amber)' : 'var(--red)';
+  const sigClass2 = isBull && bull > 65 ? 'signal-strong-buy' : isBull ? 'signal-buy' : bull < 35 ? 'signal-strong-sell' : sig === 'wait' ? 'signal-wait' : 'signal-neutral';
+
+  const circ = 2 * Math.PI * 46;
+  const filled = (pct / 100) * circ;
+
+  document.getElementById('biasLabel').textContent = sigUpper;
+  document.getElementById('biasLabel').className = 'panel-badge ' + (isBull ? 'badge-green' : sig === 'wait' ? 'badge-gold' : 'badge-red');
+
+  document.getElementById('probPanel').innerHTML = `
+    <div class="prob-gauge">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle class="gauge-bg" cx="50" cy="50" r="46" />
+        <circle class="${isBull ? 'gauge-fill-bull' : 'gauge-fill-bear'}" cx="50" cy="50" r="46"
+          stroke="${color}"
+          stroke-dasharray="${filled.toFixed(1)} ${(circ - filled).toFixed(1)}"
+          stroke-dashoffset="0" />
+      </svg>
+      <div class="prob-center">
+        <div class="prob-pct" style="color:${color}">${pct}%</div>
+        <div class="prob-label">${isBull ? 'BULL' : bear > bull ? 'BEAR' : 'NEUT'}</div>
+      </div>
+    </div>
+    <div class="prob-details">
+      <div class="prob-signal ${sigClass2}">${sigUpper}</div>
+      <div class="prob-desc" style="margin-top:6px">${a.signal_summary || 'Analysis complete.'}</div>
+      <div style="margin-top:10px;font-size:11px;font-family:var(--mono);color:var(--text2)">
+        Bull: <span style="color:var(--green)">${bull}%</span> &nbsp;·&nbsp; Bear: <span style="color:var(--red)">${bear}%</span>
+      </div>
+    </div>
+  `;
+
+  const confColor = conf >= 70 ? 'var(--green)' : conf >= 50 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('confFill').style.width = conf + '%';
+  document.getElementById('confFill').style.background = confColor;
+  document.getElementById('confPct').textContent = conf + '%';
+  document.getElementById('confLabel').textContent = 'Confidence';
+
+  // Score table
+  const scores = a.factor_scores || {};
+  const scoreRows = Object.entries(scores).map(([k, v]) => {
+    const color2 = v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text2)';
+    const barW = Math.abs(v) / 15 * 100;
+    const barColor = v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text3)';
+    return `<tr>
+      <td>${k}</td>
+      <td><div class="mini-bar"><div class="mini-fill" style="width:${barW}%;background:${barColor}"></div></div></td>
+      <td style="color:${color2}">${v > 0 ? '+' : ''}${v}</td>
+    </tr>`;
+  }).join('');
+
+  if (document.getElementById('scoreTableBody')) {
+    document.getElementById('scoreTableBody').innerHTML = scoreRows;
+  }
+}
+
+function renderBestTrade(a, account, riskPct) {
+  const bt = a.best_trade;
+  if (!bt) {
+    document.getElementById('tradePanel').innerHTML = '<div class="data-placeholder"><i class="ti ti-ban"></i>No trade signal — below confidence threshold</div>';
+    return;
+  }
+
+  const dirColor = bt.direction === 'LONG' || bt.direction === 'BUY' ? 'var(--green)' : bt.direction === 'SHORT' || bt.direction === 'SELL' ? 'var(--red)' : 'var(--amber)';
+  const maxRisk = account * riskPct / 100;
+  const slPips = Math.abs((bt.entry || 0) - (bt.stop_loss || 0));
+  const lot = slPips > 0 ? (maxRisk / (slPips * 100)).toFixed(2) : '—';
+
+  document.getElementById('tradePanel').innerHTML = `
+    <div class="trade-direction" style="color:${dirColor}">${bt.direction || '—'} XAU/USD</div>
+    <div class="trade-pair" style="margin-bottom:6px">${bt.type || 'Swing'} · ${bt.session || 'NY Session'} · Prob: <span style="color:${dirColor}">${bt.probability || '—'}%</span></div>
+    <div class="trade-levels">
+      <div class="level-box">
+        <div class="level-label">Entry</div>
+        <div class="level-val" style="color:var(--gold)">${bt.entry ? '$' + F(bt.entry) : '—'}</div>
+      </div>
+      <div class="level-box" style="background:var(--red-dim);border-color:rgba(239,68,68,0.2)">
+        <div class="level-label" style="color:var(--red);opacity:0.7">Stop Loss</div>
+        <div class="level-val" style="color:var(--red)">${bt.stop_loss ? '$' + F(bt.stop_loss) : '—'}</div>
+      </div>
+    </div>
+    <div class="tp-row">
+      <div class="tp-box"><div class="level-label">TP1</div><div class="level-val">${bt.tp1 ? '$' + F(bt.tp1) : '—'}</div></div>
+      <div class="tp-box"><div class="level-label">TP2</div><div class="level-val">${bt.tp2 ? '$' + F(bt.tp2) : '—'}</div></div>
+      <div class="tp-box"><div class="level-label">TP3</div><div class="level-val">${bt.tp3 ? '$' + F(bt.tp3) : '—'}</div></div>
+    </div>
+    <div class="trade-stats">
+      <div class="stat-box"><div class="stat-label">RR Ratio</div><div class="stat-val">1:${F(bt.rr_ratio || 0, 1)}</div></div>
+      <div class="stat-box"><div class="stat-label">Lot Size</div><div class="stat-val">${lot}</div></div>
+      <div class="stat-box"><div class="stat-label">Max Loss</div><div class="stat-val" style="color:var(--red)">$${F(maxRisk, 0)}</div></div>
+    </div>
+  `;
+
+  document.getElementById('tradeTypeLabel').textContent = bt.type || '—';
+
+  // Risk panel
+  document.getElementById('r-maxloss').textContent = '$' + F(maxRisk, 0);
+  document.getElementById('r-maxloss').className = 'risk-val dn';
+  document.getElementById('r-lot').textContent = lot + ' lots';
+  document.getElementById('r-entry').textContent = bt.entry ? '$' + F(bt.entry) : '—';
+  document.getElementById('r-sl').textContent = bt.stop_loss ? '$' + F(bt.stop_loss) : '—';
+  document.getElementById('r-tp1').textContent = bt.tp1 ? '$' + F(bt.tp1) : '—';
+  document.getElementById('r-rr').textContent = '1:' + F(bt.rr_ratio || 0, 1);
+}
+
+function renderTechnicals(a) {
+  const t = a.technicals || {};
+  const items = [
+    ['tech-ema20', t.ema20, '$'],
+    ['tech-vsema20', t.price_vs_ema20, ''],
+    ['tech-ema50', t.ema50, '$'],
+    ['tech-vsema50', t.price_vs_ema50, ''],
+    ['tech-ema200', t.ema200, '$'],
+    ['tech-vsema200', t.price_vs_ema200, ''],
+    ['tech-trendstr', t.trend_strength, ''],
+    ['tech-trend', t.trend, ''],
+    ['tech-rsi', t.rsi, ''],
+    ['tech-rsistat', t.rsi_status, ''],
+    ['tech-macd', t.macd_line, ''],
+    ['tech-macdsig', t.macd_signal_line, ''],
+    ['tech-stoch', t.stochastic_k, ''],
+    ['tech-atr', t.atr, '$'],
+    ['tech-bbu', t.bollinger_upper, '$'],
+    ['tech-bbl', t.bollinger_lower, '$'],
+  ];
+  items.forEach(([id, val, pre]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const str = val == null ? '—' : (typeof val === 'number' ? pre + F(val) : val);
+    el.textContent = str;
+    el.className = 'tech-val ' + colorClass(String(val || ''));
+  });
+
+  const tb = document.getElementById('trendBadge');
+  const trend = t.trend || '';
+  tb.textContent = trend;
+  tb.className = 'panel-badge ' + (trend.toLowerCase().includes('bull') ? 'badge-green' : trend.toLowerCase().includes('bear') ? 'badge-red' : 'badge-gold');
+}
+
+function renderSMC(a) {
+  const smc = a.smc || {};
+  const items = [
+    ['Market Structure', smc.market_structure],
+    ['Break of Structure', smc.bos],
+    ['Change of Character', smc.choch],
+    ['Order Block', smc.order_block],
+    ['Fair Value Gap', smc.fvg],
+    ['Equal Highs', smc.equal_highs],
+    ['Equal Lows', smc.equal_lows],
+    ['Liquidity Sweep', smc.liquidity_sweep],
+    ['Supply Zone', smc.supply_zone],
+    ['Demand Zone', smc.demand_zone],
+    ['Stop Hunt Risk', smc.stop_hunt_risk],
+    ['Institutional Bias', smc.institutional_bias],
+  ];
+  document.getElementById('smcPanel').innerHTML = items.map(([name, val]) => {
+    const cls = colorClass(String(val || ''));
+    return `<div class="smc-item"><span class="smc-name">${name}</span><span class="smc-val ${cls}">${val || '—'}</span></div>`;
+  }).join('');
+}
+
+function renderFundamentals(a) {
+  const f = a.fundamentals || {};
+  const rows = [
+    ['DXY Trend', f.dxy_trend, f.dxy_score],
+    ['US 10Y Yield', f.yield_10y_trend, f.yield_score],
+    ['US 2Y Yield', f.yield_2y_status, f.yield_2y_score],
+    ['Fed Stance', f.fed_stance, f.fed_score],
+    ['Rate Cut Expectation', f.rate_cut_prob, f.rate_score],
+    ['CPI / Inflation', f.cpi_status, f.cpi_score],
+    ['NFP / Jobs', f.nfp_status, f.nfp_score],
+    ['GDP Growth', f.gdp_status, f.gdp_score],
+    ['Risk Sentiment', f.risk_sentiment, f.risk_score],
+    ['Geopolitical Risk', f.geopolitical, f.geo_score],
+    ['Oil Price Impact', f.oil_impact, f.oil_score],
+    ['Stock Market Impact', f.equities_impact, f.equity_score],
+  ];
+
+  let total = 0;
+  const tbody = rows.map(([label, val, score]) => {
+    const sc = Number(score) || 0;
+    total += sc;
+    const scColor = sc > 0 ? 'var(--green)' : sc < 0 ? 'var(--red)' : 'var(--text2)';
+    const vCls = colorClass(String(val || ''));
+    return `<tr>
+      <td>${label}</td>
+      <td class="${vCls}">${val || '—'}</td>
+      <td style="color:${scColor}">${sc > 0 ? '+' : ''}${sc}</td>
+    </tr>`;
+  }).join('');
+
+  document.querySelector('#fundTable tbody').innerHTML = tbody;
+  const scoreColor = total > 5 ? 'badge-green' : total < -5 ? 'badge-red' : 'badge-gold';
+  document.getElementById('fundScore').textContent = `Score: ${total > 0 ? '+' : ''}${total}`;
+  document.getElementById('fundScore').className = 'panel-badge ' + scoreColor;
+}
+
+function renderCalendar(a) {
+  const cal = a.calendar || {};
+  const events = cal.events || [];
+  if (!events.length) {
+    document.getElementById('calPanel').innerHTML = '<div class="data-placeholder"><i class="ti ti-calendar-off"></i>No major events found</div>';
+    return;
+  }
+  const risk = cal.overall_risk || 'Low';
+  const riskColor = risk === 'High' ? 'badge-red' : risk === 'Medium' ? 'badge-gold' : 'badge-blue';
+  document.getElementById('newsRiskBadge').textContent = 'Risk: ' + risk;
+  document.getElementById('newsRiskBadge').className = 'panel-badge ' + riskColor;
+
+  document.getElementById('calPanel').innerHTML = events.slice(0, 6).map(ev => {
+    const impColor = ev.impact === 'High' ? 'var(--red)' : ev.impact === 'Medium' ? 'var(--amber)' : 'var(--text3)';
+    return `<div class="smc-item">
+      <span class="smc-name">${ev.name || '?'} <span style="color:var(--text3);font-size:10px">${ev.date || ''}</span></span>
+      <span class="smc-val" style="color:${impColor}">${ev.impact || '—'}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderNews(a) {
+  const news = a.news || [];
+  if (!news.length) {
+    document.getElementById('newsPanel').innerHTML = '<div class="data-placeholder"><i class="ti ti-news-off"></i>No news data</div>';
+    return;
+  }
+  document.getElementById('newsPanel').innerHTML = news.slice(0, 6).map(n => {
+    const tag = n.sentiment === 'bullish' ? 'tag-bull' : n.sentiment === 'bearish' ? 'tag-bear' : 'tag-neu';
+    const tagLabel = n.sentiment === 'bullish' ? '▲ Bullish' : n.sentiment === 'bearish' ? '▼ Bearish' : '● Neutral';
+    return `<div class="news-item">
+      <span class="news-tag ${tag}">${tagLabel}</span>
+      <span class="news-text">${n.headline || ''}</span>
+      <span class="news-conf">${n.confidence || ''}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSentiment(a) {
+  const s = a.sentiment || {};
+  const bull = s.bullish_pct || 50;
+  const bear = s.bearish_pct || 50;
+  document.getElementById('sentBull').style.width = bull + '%';
+  document.getElementById('sentBear').style.width = bear + '%';
+  document.getElementById('sentBullPct').textContent = bull + '% Bullish';
+  document.getElementById('sentBearPct').textContent = 'Bearish ' + bear + '%';
+
+  const details = s.details || [];
+  if (details.length) {
+    document.getElementById('sentPanel').innerHTML = details.slice(0,4).map(d => {
+      const cls = d.signal === 'bullish' ? 'up' : d.signal === 'bearish' ? 'dn' : 'flat';
+      return `<div class="smc-item"><span class="smc-name">${d.source}</span><span class="smc-val ${cls}">${d.signal} (${d.weight}%)</span></div>`;
+    }).join('');
+  }
+}
+
+function renderTimeframes(a) {
+  const tfs = a.timeframe_signals || {};
+  const data = [
+    { key: 'scalping', label: 'Scalping (1M–5M)' },
+    { key: 'intraday', label: 'Intraday (15M–1H)' },
+    { key: 'swing', label: 'Swing (4H–Daily)' },
+    { key: 'position', label: 'Position (Weekly)' }
+  ];
+  document.getElementById('tfPanel').innerHTML = data.map(({key, label}) => {
+    const tf = tfs[key] || {};
+    const sig = tf.signal || 'Neutral';
+    const prob = tf.probability || 50;
+    const cls = sigClass(sig);
+    const color = cls === 'up' ? 'var(--green)' : cls === 'dn' ? 'var(--red)' : 'var(--amber)';
+    return `<div class="tf-card">
+      <div class="tf-label">${label}</div>
+      <div class="tf-signal" style="color:${color}">${sig.toUpperCase()}</div>
+      <div class="tf-prob">${prob}% confidence · RR ${tf.rr || '—'}</div>
+      <div class="tf-bar"><div class="tf-fill" style="width:${prob}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderChecklist(a) {
+  const cl = a.checklist || {};
+  const items = [
+    ['Higher TF trend identified', cl.higher_tf_trend],
+    ['Key level reached', cl.key_level_reached],
+    ['Supply/demand identified', cl.supply_demand],
+    ['Liquidity mapped', cl.liquidity_mapped],
+    ['Economic calendar checked', cl.calendar_checked],
+    ['DXY analyzed', cl.dxy_analyzed],
+    ['Treasury yields checked', cl.yields_checked],
+    ['News risk assessed', cl.news_assessed],
+    ['Entry confirmation received', cl.entry_confirmed],
+    ['Risk-reward ≥ 1:2', cl.rr_ok],
+    ['Stop loss defined', cl.stop_defined],
+    ['Position sized correctly', cl.position_sized],
+    ['Emotional state controlled', cl.emotional_ok],
+  ];
+  const passed = items.filter(i => i[1]).length;
+  document.getElementById('checkScore').textContent = passed + '/' + items.length;
+  document.getElementById('checkScore').className = 'panel-badge ' + (passed >= 10 ? 'badge-green' : passed >= 7 ? 'badge-gold' : 'badge-red');
+
+  document.getElementById('checklistPanel').innerHTML = items.map(([label, val]) => {
+    const icon = val ? 'ti-circle-check chk-pass' : 'ti-circle-x chk-fail';
+    return `<div class="check-item"><i class="ti ${icon} check-icon"></i>${label}</div>`;
+  }).join('');
+}
+
+function renderPsychology(a) {
+  const p = a.psychology || {};
+  const items = [
+    ['psy-fomo', 'FOMO Risk', p.fomo_risk],
+    ['psy-revenge', 'Revenge Trade', p.revenge_risk],
+    ['psy-over', 'Overtrading', p.overtrading_risk],
+    ['psy-plan', 'Follow Plan', p.follow_plan],
+  ];
+  items.forEach(([id, label, val]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = val || '—';
+    const v = String(val || '').toLowerCase();
+    el.className = 'psych-val ' + (v === 'low' || v === 'yes' || v === 'true' ? 'up' : v === 'high' ? 'dn' : 'flat');
+  });
+}
+
+async function callAPI(prompt, stepText) {
+  document.getElementById('loadingStep').textContent = stepText;
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!resp.ok) throw new Error('API error: ' + resp.status);
+  const data = await resp.json();
+  let text = '';
+  for (const b of (data.content || [])) {
+    if (b.type === 'text') text += b.text;
+  }
+  text = text.replace(/```json|```/g, '').trim();
+  const i1 = text.indexOf('{'), i2 = text.lastIndexOf('}');
+  if (i1 >= 0 && i2 >= 0) text = text.slice(i1, i2 + 1);
+  return JSON.parse(text);
+}
+
+async function runFullAnalysis() {
+  const btn = document.getElementById('analyzeBtn');
+  const overlay = document.getElementById('loadingOverlay');
+  btn.disabled = true;
+  overlay.classList.remove('hidden');
+  document.getElementById('liveDot').className = 'live-dot loading';
+  document.getElementById('liveStatus').textContent = 'Updating';
+
+  try {
+    // STEP 1: Fetch all live prices
+    document.getElementById('loadingText').textContent = 'Layer 1: Fetching live market data...';
+    const priceData = await callAPI(`
+Search the web for current live prices for ALL of these instruments and return ONLY JSON (no markdown, no text before or after):
+{
+  "gold": <XAU/USD price>, "gold_chg": <% change today>,
+  "dxy": <DXY index>, "dxy_chg": <% change>,
+  "silver": <XAG/USD>, "silver_chg": <% change>,
+  "oil": <WTI crude price>, "oil_chg": <% change>,
+  "spx": <S&P500>, "spx_chg": <% change>,
+  "ndx": <Nasdaq composite or 100>, "ndx_chg": <% change>,
+  "vix": <VIX value>, "vix_chg": <% change>,
+  "yield_10y": <US 10Y yield %>, "yield_10y_chg": <bp change as decimal>,
+  "yield_2y": <US 2Y yield %>, "yield_2y_chg": <bp change as decimal>
+}
+Use actual current market data. Return ONLY the JSON object.`, 'Fetching prices: Gold, DXY, Yields, Indices, VIX...');
+
+    renderTicker(priceData);
+
+    // STEP 2: Full 10-layer analysis
+    document.getElementById('loadingText').textContent = 'Layers 2–10: Running deep AI analysis...';
+    const analysisPrompt = `You are a professional institutional gold trader. Using web search for current data, perform a complete 10-layer analysis of XAU/USD.
+
+Current prices: Gold $${priceData.gold}, DXY ${priceData.dxy}, US10Y ${priceData.yield_10y}%, US2Y ${priceData.yield_2y}%, Silver $${priceData.silver}, Oil $${priceData.oil}, SPX ${priceData.spx}, NDX ${priceData.ndx}, VIX ${priceData.vix}
+
+Search for: gold technical analysis today, gold news today, US economic calendar this week, Federal Reserve latest statement, DXY analysis today, gold market outlook.
+
+Return ONLY a JSON object with this exact structure (no markdown, no text):
+{
+  "signal": "STRONG BUY"|"BUY"|"NEUTRAL"|"SELL"|"STRONG SELL"|"WAIT",
+  "bull_probability": <0-100>,
+  "bear_probability": <0-100>,
+  "confidence": <0-100>,
+  "signal_summary": "<2 sentence summary of why>",
+  "factor_scores": {
+    "Trend": <-10 to +10>,
+    "Momentum": <-10 to +10>,
+    "News": <-10 to +10>,
+    "DXY": <-10 to +10>,
+    "Yields": <-10 to +10>,
+    "Liquidity": <-10 to +10>,
+    "Economic Calendar": <-10 to +10>,
+    "Sentiment": <-5 to +5>,
+    "Geopolitical": <-5 to +5>,
+    "SMC": <-10 to +10>
+  },
+  "best_trade": {
+    "direction": "LONG"|"SHORT"|"NO TRADE",
+    "type": "Scalping"|"Intraday"|"Swing"|"Position",
+    "session": "<best session>",
+    "entry": <price>,
+    "stop_loss": <price>,
+    "tp1": <price>,
+    "tp2": <price>,
+    "tp3": <price>,
+    "rr_ratio": <number like 2.5>,
+    "probability": <0-100>
+  },
+  "technicals": {
+    "ema20": <price>, "price_vs_ema20": "Above"|"Below",
+    "ema50": <price>, "price_vs_ema50": "Above"|"Below",
+    "ema200": <price>, "price_vs_ema200": "Above"|"Below",
+    "trend": "Strong Uptrend"|"Uptrend"|"Ranging"|"Downtrend"|"Strong Downtrend",
+    "trend_strength": "Strong"|"Moderate"|"Weak",
+    "rsi": <number>, "rsi_status": "Overbought"|"Neutral"|"Oversold",
+    "macd_line": <number>, "macd_signal_line": <number>,
+    "stochastic_k": <number>,
+    "atr": <daily ATR value>,
+    "bollinger_upper": <price>, "bollinger_lower": <price>
+  },
+  "smc": {
+    "market_structure": "Bullish Structure"|"Bearish Structure"|"Range",
+    "bos": "Bullish BOS"|"Bearish BOS"|"None",
+    "choch": "Bullish CHOCH"|"Bearish CHOCH"|"None",
+    "order_block": "<description>",
+    "fvg": "Bullish FVG present"|"Bearish FVG present"|"None",
+    "equal_highs": "<price level or None>",
+    "equal_lows": "<price level or None>",
+    "liquidity_sweep": "Bullish sweep completed"|"Bearish sweep completed"|"None",
+    "supply_zone": "<price range>",
+    "demand_zone": "<price range>",
+    "stop_hunt_risk": "High"|"Medium"|"Low",
+    "institutional_bias": "Accumulation"|"Distribution"|"Expansion"|"Unclear"
+  },
+  "fundamentals": {
+    "dxy_trend": "Strengthening"|"Weakening"|"Flat", "dxy_score": <-5 to +5>,
+    "yield_10y_trend": "Rising"|"Falling"|"Flat", "yield_score": <-5 to +5>,
+    "yield_2y_status": "Elevated"|"Moderate"|"Low", "yield_2y_score": <-3 to +3>,
+    "fed_stance": "Hawkish"|"Neutral"|"Dovish", "fed_score": <-5 to +5>,
+    "rate_cut_prob": "<percentage or description>", "rate_score": <-5 to +5>,
+    "cpi_status": "<recent CPI reading>", "cpi_score": <-3 to +3>,
+    "nfp_status": "<recent NFP>", "nfp_score": <-3 to +3>,
+    "gdp_status": "<GDP trend>", "gdp_score": <-3 to +3>,
+    "risk_sentiment": "Risk-off"|"Neutral"|"Risk-on", "risk_score": <-5 to +5>,
+    "geopolitical": "High risk"|"Medium risk"|"Low risk", "geo_score": <-5 to +5>,
+    "oil_impact": "Positive for gold"|"Neutral"|"Negative for gold", "oil_score": <-2 to +2>,
+    "equities_impact": "Positive for gold"|"Neutral"|"Negative for gold", "equity_score": <-2 to +2>
+  },
+  "calendar": {
+    "overall_risk": "High"|"Medium"|"Low",
+    "events": [
+      {"name": "<event>", "date": "<date>", "impact": "High"|"Medium"|"Low"},
+      {"name": "<event>", "date": "<date>", "impact": "High"|"Medium"|"Low"},
+      {"name": "<event>", "date": "<date>", "impact": "High"|"Medium"|"Low"}
+    ]
+  },
+  "news": [
+    {"headline": "<headline summary>", "sentiment": "bullish"|"bearish"|"neutral", "confidence": <50-95>},
+    {"headline": "<headline summary>", "sentiment": "bullish"|"bearish"|"neutral", "confidence": <50-95>},
+    {"headline": "<headline summary>", "sentiment": "bullish"|"bearish"|"neutral", "confidence": <50-95>},
+    {"headline": "<headline summary>", "sentiment": "bullish"|"bearish"|"neutral", "confidence": <50-95>},
+    {"headline": "<headline summary>", "sentiment": "bullish"|"bearish"|"neutral", "confidence": <50-95>},
+    {"headline": "<headline summary>", "sentiment": "bullish"|"bearish"|"neutral", "confidence": <50-95>}
+  ],
+  "sentiment": {
+    "bullish_pct": <0-100>,
+    "bearish_pct": <0-100>,
+    "details": [
+      {"source": "Technical community", "signal": "bullish"|"bearish"|"neutral", "weight": <5-15>},
+      {"source": "Options market", "signal": "bullish"|"bearish"|"neutral", "weight": <5-15>},
+      {"source": "Retail positioning", "signal": "bullish"|"bearish"|"neutral", "weight": <5-10>},
+      {"source": "Institutional flow", "signal": "bullish"|"bearish"|"neutral", "weight": <5-15>}
+    ]
+  },
+  "timeframe_signals": {
+    "scalping": {"signal": "Buy"|"Sell"|"Neutral"|"Wait", "probability": <0-100>, "rr": "<ratio like 1:2>"},
+    "intraday": {"signal": "Buy"|"Sell"|"Neutral"|"Wait", "probability": <0-100>, "rr": "<ratio>"},
+    "swing": {"signal": "Buy"|"Sell"|"Neutral"|"Wait", "probability": <0-100>, "rr": "<ratio>"},
+    "position": {"signal": "Buy"|"Sell"|"Neutral"|"Wait", "probability": <0-100>, "rr": "<ratio>"}
+  },
+  "checklist": {
+    "higher_tf_trend": true|false, "key_level_reached": true|false,
+    "supply_demand": true|false, "liquidity_mapped": true|false,
+    "calendar_checked": true|false, "dxy_analyzed": true|false,
+    "yields_checked": true|false, "news_assessed": true|false,
+    "entry_confirmed": true|false, "rr_ok": true|false,
+    "stop_defined": true|false, "position_sized": true|false,
+    "emotional_ok": true
+  },
+  "psychology": {
+    "fomo_risk": "Low"|"Medium"|"High",
+    "revenge_risk": "Low",
+    "overtrading_risk": "Low"|"Medium",
+    "follow_plan": "Yes"
+  }
+}
+Return ONLY valid JSON. Use actual current market data. Be specific with price levels.`;
+
+    const analysis = await callAPI(analysisPrompt, 'Running layers 2-10: Technical, Fundamental, News, SMC, Probability...');
+
+    const account = Number(document.getElementById('accountSize').value);
+    const riskPct = Number(document.getElementById('riskPct').value) / 100;
+
+    renderProbability(analysis);
+    renderBestTrade(analysis, account, riskPct);
+    renderTechnicals(analysis);
+    renderSMC(analysis);
+    renderFundamentals(analysis);
+    renderCalendar(analysis);
+    renderNews(analysis);
+    renderSentiment(analysis);
+    renderTimeframes(analysis);
+    renderChecklist(analysis);
+    renderPsychology(analysis);
+
+    // Update status
+    const now = new Date();
+    document.getElementById('updateTime').textContent = 'Updated: ' + now.toLocaleTimeString();
+    document.getElementById('liveDot').className = 'live-dot';
+    document.getElementById('liveStatus').textContent = 'Live';
+    showToast('Analysis complete — ' + (analysis.signal || 'signal generated'));
+
+  } catch(err) {
+    console.error(err);
+    document.getElementById('liveDot').className = 'live-dot error';
+    document.getElementById('liveStatus').textContent = 'Error';
+    showToast('Analysis failed: ' + (err.message || 'Please retry'));
+  }
+
+  overlay.classList.add('hidden');
+  btn.disabled = false;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 4000);
+}
+
+// Risk recalculator
+document.getElementById('accountSize').addEventListener('change', () => {
+  document.getElementById('r-maxloss').textContent = '$' + F(
+    Number(document.getElementById('accountSize').value) * Number(document.getElementById('riskPct').value) / 100, 0
+  );
+});
+document.getElementById('riskPct').addEventListener('change', () => {
+  document.getElementById('r-maxloss').textContent = '$' + F(
+    Number(document.getElementById('accountSize').value) * Number(document.getElementById('riskPct').value) / 100, 0
+  );
+});
+
+// Auto-run on load
+window.addEventListener('load', () => {
+  runFullAnalysis();
+});
+</script>
+</body>
+</html>
