@@ -383,6 +383,52 @@ body {
 }
 .toast.hidden { opacity: 0; pointer-events: none; }
 
+/* API KEY MODAL */
+.key-modal {
+  position: fixed; inset: 0; background: rgba(9,9,11,0.97);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2000;
+}
+.key-modal.hidden { display: none; }
+.key-box {
+  background: var(--bg1); border: 1px solid var(--border-bright);
+  border-radius: 14px; padding: 36px 40px; max-width: 480px; width: 90%;
+  text-align: center;
+}
+.key-box .key-logo {
+  width: 56px; height: 56px; border-radius: 14px;
+  background: linear-gradient(135deg, #D4A017, #A07010);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-weight: 700; font-size: 18px; color: #000;
+  margin: 0 auto 20px;
+}
+.key-box h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.key-box p { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 24px; }
+.key-box a { color: var(--gold); text-decoration: none; }
+.key-box a:hover { text-decoration: underline; }
+.key-input-wrap {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.key-input {
+  flex: 1; font-family: var(--mono); font-size: 13px;
+  background: var(--bg2); border: 1px solid var(--border-bright);
+  color: var(--text0); border-radius: var(--radius); padding: 10px 12px;
+  outline: none;
+}
+.key-input:focus { border-color: var(--gold); }
+.key-submit {
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  padding: 10px 20px; border-radius: var(--radius);
+  border: none; background: var(--gold); color: #000;
+  cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+}
+.key-submit:hover { opacity: 0.85; }
+.key-note {
+  font-size: 11px; font-family: var(--mono); color: var(--text3);
+  line-height: 1.6;
+}
+.key-error { color: var(--red); font-size: 12px; font-family: var(--mono); margin-top: 8px; min-height: 18px; }
+
 .section-divider {
   grid-column: span 3; height: 1px; background: var(--border); margin: 2px 0;
   display: flex; align-items: center; padding: 0 4px;
@@ -405,8 +451,26 @@ body {
 </head>
 <body>
 
+<!-- API Key Modal -->
+<div class="key-modal" id="keyModal">
+  <div class="key-box">
+    <div class="key-logo">Au</div>
+    <h2>Enter your Anthropic API Key</h2>
+    <p>This dashboard uses the Claude AI + web search to fetch live gold market data and run 10-layer analysis. Your key is saved in your browser only — never sent anywhere except Anthropic's API.</p>
+    <div class="key-input-wrap">
+      <input class="key-input" id="keyInput" type="password" placeholder="sk-ant-api03-..." autocomplete="off" />
+      <button class="key-submit" onclick="submitKey()">Start →</button>
+    </div>
+    <div class="key-error" id="keyError"></div>
+    <div class="key-note">
+      Get a free API key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+      Your key is stored locally in this browser only.
+    </div>
+  </div>
+</div>
+
 <!-- Loading overlay -->
-<div class="loading-overlay" id="loadingOverlay">
+<div class="loading-overlay hidden" id="loadingOverlay">
   <div style="text-align:center">
     <div class="logo-icon" style="width:48px;height:48px;font-size:18px;margin:0 auto 16px;border-radius:12px">Au</div>
   </div>
@@ -435,6 +499,9 @@ body {
     </div>
     <button class="analyze-btn" id="analyzeBtn" onclick="runFullAnalysis()" disabled>
       <i class="ti ti-refresh"></i> Refresh Analysis
+    </button>
+    <button onclick="document.getElementById('keyModal').classList.remove('hidden')" style="font-family:var(--sans);font-size:11px;padding:6px 10px;border-radius:var(--radius);border:1px solid var(--border-bright);background:transparent;color:var(--text2);cursor:pointer;">
+      <i class="ti ti-key" style="font-size:13px"></i>
     </button>
   </div>
 </header>
@@ -1079,11 +1146,35 @@ function renderPsychology(a) {
   });
 }
 
+let ANTHROPIC_KEY = '';
+
+function submitKey() {
+  const val = document.getElementById('keyInput').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    document.getElementById('keyError').textContent = 'Key must start with sk-ant- — check and try again.';
+    return;
+  }
+  ANTHROPIC_KEY = val;
+  localStorage.setItem('xaud_key', val);
+  document.getElementById('keyModal').classList.add('hidden');
+  runFullAnalysis();
+}
+
+// Allow Enter key in input
+document.getElementById('keyInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitKey();
+});
+
 async function callAPI(prompt, stepText) {
   document.getElementById('loadingStep').textContent = stepText;
   const resp = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': ANTHROPIC_KEY,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
     body: JSON.stringify({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 1000,
@@ -1314,9 +1405,16 @@ document.getElementById('riskPct').addEventListener('change', () => {
   );
 });
 
-// Auto-run on load
+// On load: check for saved key or show modal
 window.addEventListener('load', () => {
-  runFullAnalysis();
+  const saved = localStorage.getItem('xaud_key');
+  if (saved && saved.startsWith('sk-ant-')) {
+    ANTHROPIC_KEY = saved;
+    document.getElementById('keyInput').value = saved;
+    document.getElementById('keyModal').classList.add('hidden');
+    runFullAnalysis();
+  }
+  // else: modal is already visible, waiting for user input
 });
 </script>
 </body>
